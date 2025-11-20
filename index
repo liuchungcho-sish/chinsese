@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文心圖語：文言文逐句圖文學習單</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Libraries for Word document generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+    <!-- Library for QR Code generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@700&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: "LXGW WenKai TC", cursive;
+        }
+        h1, h2, h3, button {
+            font-family: "Chiron GoRound TC", sans-serif;
+        }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #ffffff;
+            width: 20px;
+            height: 20px;
+            -webkit-animation: spin 1s linear infinite; /* Safari */
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-sky-50 text-gray-700">
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-4xl relative">
+        
+        <!-- QR Code Button (Top Right) -->
+        <div class="absolute top-4 right-4 sm:top-8 sm:right-8">
+            <button id="qrcode-btn" class="bg-white p-2 rounded-full shadow-md hover:shadow-lg text-sky-600 transition-all hover:bg-sky-50" title="產生本頁 QR Code">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4h2v-4zM6 6h6v6H6V6zm12 0h-6v6h6V6zm-6 12H6v-6h6v6z" />
+                </svg>
+            </button>
+        </div>
+
+        <header class="text-center mb-6 pt-4">
+            <h1 class="text-3xl sm:text-4xl font-bold text-sky-700">文心圖語：文言文逐句圖文學習單</h1>
+            
+            <!-- Added Attribution Section -->
+            <div class="mt-3 text-xs text-gray-400 space-y-1 leading-relaxed">
+                <p>原版工具：米克師 <span class="mx-2">|</span> 延伸開發：劉重佐</p>
+                <p>
+                    原版連結︰
+                    <a href="https://chuoneone.github.io/teaching.github.io/teacher/chinesetranslate.html" target="_blank" class="text-sky-400 hover:underline decoration-sky-400 underline-offset-2 transition-colors">
+                        https://chuoneone.github.io/teaching.github.io/teacher/chinesetranslate.html
+                    </a>
+                </p>
+                <p>本作品基於原版工具改編，採用 CC BY-NC-SA 4.0 授權。</p>
+            </div>
+
+            <p class="text-gray-500 mt-4">將文言文貼入下方，AI 將協助您生成翻譯與圖解教材。</p>
+        </header>
+
+        <main>
+            <!-- Control Panel -->
+            <div class="bg-white p-6 rounded-2xl shadow-md">
+                <div class="mb-6">
+                    <label for="grade-level-select" class="block text-lg font-semibold mb-2 text-gray-700">1. 請選擇學生程度</label>
+                    <select id="grade-level-select" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow duration-200 bg-white">
+                        <option value="學前">學前</option>
+                        <option value="國小一年級">國小一年級</option>
+                        <option value="國小二年級">國小二年級</option>
+                        <option value="國小三年級">國小三年級</option>
+                        <option value="國小四年級">國小四年級</option>
+                        <option value="國小五年級">國小五年級</option>
+                        <option value="國小六年級">國小六年級</option>
+                        <option value="國中一年級" selected>國中一年級</option>
+                        <option value="國中二年級">國中二年級</option>
+                        <option value="國中三年級">國中三年級</option>
+                        <option value="高中一年級">高中一年級</option>
+                        <option value="高中二年級">高中二年級</option>
+                        <option value="高中三年級">高中三年級</option>
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <label class="block text-lg font-semibold mb-1 text-gray-700">2. 輸入課文內容（請擇一方式輸入）</label>
+                    <p class="text-sm text-gray-500 mb-4">您可以選擇「上傳圖片辨識」或是「直接貼上文字」，圖片辨識結果也會顯示在右側文字框中。</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Left Column for Image Input -->
+                    <div>
+                        <label class="block text-md font-medium mb-2 text-sky-700">方式 A：貼上圖片進行辨識</label>
+                        <div id="image-paste-area" class="border-2 border-dashed border-sky-200 rounded-lg p-4 text-center cursor-pointer h-64 flex flex-col items-center justify-center bg-sky-50 hover:bg-sky-100 transition-colors overflow-hidden relative">
+                            <img id="image-preview" class="hidden max-h-full max-w-full object-contain z-10">
+                            <div id="image-placeholder" class="text-gray-500 z-0">
+                                <svg class="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                <p class="mt-2">將圖片貼至此處 (Ctrl+V)<br>或點擊選擇檔案</p>
+                            </div>
+                        </div>
+                        <input type="file" id="file-input" class="hidden" accept="image/*">
+                        <div class="flex gap-2 mt-4">
+                            <button id="recognize-btn" class="w-full font-bold py-3 px-5 rounded-xl text-white bg-gradient-to-r from-sky-600 to-cyan-500 bg-[length:200%_auto] hover:bg-right-center transition-all duration-300 tracking-wide shadow-md hover:shadow-[0_0_15px_rgba(56,188,248,0.55)] disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-3">
+                                <div id="recognize-spinner" class="loader hidden"></div>
+                                <span id="recognize-btn-text">開始辨識</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column for Text Input -->
+                    <div>
+                        <label for="text-input" class="block text-md font-medium mb-2 text-sky-700">方式 B：直接貼上或編輯文字</label>
+                        <textarea id="text-input" class="w-full h-64 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow duration-200" placeholder="請在此輸入文言文內容，或是使用左側的圖片辨識功能自動填入..."></textarea>
+                    </div>
+                </div>
+
+                <button id="generate-btn" class="mt-6 w-full font-bold py-3 px-5 rounded-xl text-white bg-gradient-to-r from-sky-600 to-cyan-500 bg-[length:200%_auto] hover:bg-right-center transition-all duration-300 tracking-wide shadow-md hover:shadow-[0_0_15px_rgba(56,188,248,0.55)] disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-3">
+                    <svg id="generate-icon" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m12.728 0l.707.707M6.343 17.657l.707.707m12.728 0l-.707.707M12 21v-1m-6.657-3.343l.707-.707m0-12.728l-.707.707"></path></svg>
+                    <div id="loading-spinner" class="loader hidden mr-2"></div>
+                    <span id="generate-btn-text">3. 生成逐句翻譯</span>
+                </button>
+            </div>
+
+            <!-- Result Container -->
+            <div id="result-container" class="mt-8 bg-white p-6 rounded-2xl shadow-md hidden">
+                <h2 class="text-2xl font-bold mb-4 border-b pb-2 text-sky-800">學習單內容</h2>
+                
+                <!-- Motivation Section -->
+                <div id="motivation-container" class="hidden mb-8">
+                    <h3 class="text-xl font-semibold mb-2 text-gray-800">🚀 為什麼要學這個？</h3>
+                    <div id="motivation-output" class="prose max-w-none text-lg leading-relaxed bg-sky-50 p-4 rounded-lg border border-sky-100"></div>
+                </div>
+
+                <!-- Translation & Images Section -->
+                <div id="sentence-translation-container" class="mt-8 hidden">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">📖 逐句圖解</h3>
+                    <!-- Content will be injected here -->
+                    <div id="cards-container" class="space-y-6"></div>
+                </div>
+
+                <!-- Image Generation Button Section -->
+                <div id="image-generation-section" class="mt-8 hidden text-center p-4 bg-orange-50 rounded-xl border border-orange-100">
+                    <p class="text-orange-800 mb-3 font-semibold">想要為翻譯加上配圖嗎？</p>
+                    <button id="generate-images-btn" class="w-full font-bold py-3 px-5 rounded-xl text-white bg-gradient-to-r from-orange-500 to-amber-500 bg-[length:200%_auto] hover:bg-right-center transition-all duration-300 tracking-wide shadow-md flex items-center justify-center gap-3">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <span id="generate-images-btn-text">4. 生成逐句圖片 (需時較久)</span>
+                        <div id="images-loading-spinner" class="loader hidden ml-2"></div>
+                    </button>
+                </div>
+                
+                <!-- Export Section -->
+                <div class="mt-8 pt-6 border-t">
+                     <button id="export-btn" class="w-full font-bold py-3 px-5 rounded-xl text-white bg-gradient-to-r from-green-600 to-emerald-500 bg-[length:200%_auto] hover:bg-right-center transition-all duration-300 tracking-wide shadow-md flex items-center justify-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        匯出 Word 文件 (.docx)
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- QR Code Modal -->
+        <div id="qr-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+            <div class="bg-white p-6 rounded-2xl shadow-xl text-center max-w-sm w-full mx-4">
+                <h3 class="text-xl font-bold text-sky-800 mb-4">本頁面 QR Code</h3>
+                <div id="qrcode" class="flex justify-center mb-4"></div>
+                <p class="text-sm text-gray-500 mb-6" id="qr-hint">請掃描此條碼以在手機開啟</p>
+                <button id="close-qr-btn" class="bg-gray-200 text-gray-700 px-6 py-2 rounded-lg font-bold hover:bg-gray-300 transition-colors">
+                    關閉
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---------------------------------------------------------
+        // CONFIGURATION
+        // ---------------------------------------------------------
+        const apiKey = ""; // Environment handles key injection usually. If local, paste key here.
+        
+        // State
+        let currentSentences = [];
+        let motivationText = "";
+        let uploadedImageBase64 = null;
+
+        // ---------------------------------------------------------
+        // UTILITIES & API CALLS
+        // ---------------------------------------------------------
+        async function retryOperation(operation, delay = 1000, retries = 3) {
+            try {
+                return await operation();
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return retryOperation(operation, delay * 2, retries - 1);
+                }
+                throw error;
+            }
+        }
+
+        async function callGeminiVision(base64Data, promptText) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{
+                    parts: [
+                        { text: promptText },
+                        { inlineData: { mimeType: "image/jpeg", data: base64Data } }
+                    ]
+                }]
+            };
+            
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            
+            if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        }
+
+        async function callGeminiText(promptText) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                generationConfig: { responseMimeType: "application/json" }
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
+            const data = await response.json();
+            return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+        }
+
+        async function callImagen(promptText) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            const payload = {
+                instances: [{ prompt: promptText }],
+                parameters: { sampleCount: 1 }
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`Image Gen Error: ${response.statusText}`);
+            const data = await response.json();
+            const base64 = data.predictions?.[0]?.bytesBase64Encoded;
+            return base64 ? `data:image/png;base64,${base64}` : null;
+        }
+
+        // ---------------------------------------------------------
+        // UI HANDLING
+        // ---------------------------------------------------------
+        const imagePasteArea = document.getElementById('image-paste-area');
+        const fileInput = document.getElementById('file-input');
+        const imagePreview = document.getElementById('image-preview');
+        const imagePlaceholder = document.getElementById('image-placeholder');
+        const textInput = document.getElementById('text-input');
+        const recognizeBtn = document.getElementById('recognize-btn');
+        const recognizeSpinner = document.getElementById('recognize-spinner');
+        const recognizeBtnText = document.getElementById('recognize-btn-text');
+        const generateBtn = document.getElementById('generate-btn');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const generateBtnText = document.getElementById('generate-btn-text');
+        const resultContainer = document.getElementById('result-container');
+        const motivationContainer = document.getElementById('motivation-container');
+        const motivationOutput = document.getElementById('motivation-output');
+        const sentenceContainer = document.getElementById('sentence-translation-container');
+        const cardsContainer = document.getElementById('cards-container');
+        const imageGenSection = document.getElementById('image-generation-section');
+        const generateImagesBtn = document.getElementById('generate-images-btn');
+        const imagesLoadingSpinner = document.getElementById('images-loading-spinner');
+        const exportBtn = document.getElementById('export-btn');
+        
+        // QR Code Modal Logic
+        const qrcodeBtn = document.getElementById('qrcode-btn');
+        const qrModal = document.getElementById('qr-modal');
+        const closeQrBtn = document.getElementById('close-qr-btn');
+        const qrcodeContainer = document.getElementById('qrcode');
+        const qrHint = document.getElementById('qr-hint');
+
+        qrcodeBtn.addEventListener('click', () => {
+            qrcodeContainer.innerHTML = ""; // Clear previous
+            qrModal.classList.remove('hidden');
+            
+            const currentUrl = window.location.href;
+            
+            // Check if it's a local file
+            if (window.location.protocol === 'file:') {
+                qrcodeContainer.innerHTML = "<div class='text-red-500 text-sm p-2'>注意：目前是本機檔案模式 (file://)，此 QR Code 無法在其他裝置開啟。請先將此網頁上傳至網路空間。</div>";
+                qrHint.classList.add('hidden');
+            } else {
+                new QRCode(qrcodeContainer, {
+                    text: currentUrl,
+                    width: 200,
+                    height: 200
+                });
+                qrHint.classList.remove('hidden');
+            }
+        });
+
+        closeQrBtn.addEventListener('click', () => {
+            qrModal.classList.add('hidden');
+        });
+
+        qrModal.addEventListener('click', (e) => {
+            if (e.target === qrModal) {
+                qrModal.classList.add('hidden');
+            }
+        });
+
+        // --- Image Upload & Paste ---
+        imagePasteArea.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleImageFile(e.target.files[0]);
+            }
+        });
+
+        imagePasteArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            imagePasteArea.classList.add('bg-sky-100', 'border-sky-400');
+        });
+
+        imagePasteArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            imagePasteArea.classList.remove('bg-sky-100', 'border-sky-400');
+        });
+
+        imagePasteArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            imagePasteArea.classList.remove('bg-sky-100', 'border-sky-400');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleImageFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        document.addEventListener('paste', (e) => {
+            const items = e.clipboardData.items;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const blob = items[i].getAsFile();
+                    handleImageFile(blob);
+                    break;
+                }
+            }
+        });
+
+        function handleImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                imagePreview.classList.remove('hidden');
+                imagePlaceholder.classList.add('hidden');
+                // Store base64 without prefix for API
+                uploadedImageBase64 = e.target.result.split(',')[1]; 
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- OCR Recognition ---
+        recognizeBtn.addEventListener('click', async () => {
+            if (!uploadedImageBase64) {
+                alert('請先上傳或貼上圖片！');
+                return;
+            }
+            
+            recognizeBtn.disabled = true;
+            recognizeSpinner.classList.remove('hidden');
+            recognizeBtnText.textContent = "辨識中...";
+
+            try {
+                const text = await retryOperation(() => callGeminiVision(uploadedImageBase64, "請將圖片中的文言文轉錄為繁體中文文字，直接輸出內容即可，不需額外說明。"));
+                textInput.value = text;
+            } catch (err) {
+                console.error(err);
+                alert('辨識失敗，請稍後再試。');
+            } finally {
+                recognizeBtn.disabled = false;
+                recognizeSpinner.classList.add('hidden');
+                recognizeBtnText.textContent = "開始辨識";
+            }
+        });
+
+        // --- Text Generation (Step 1) ---
+        generateBtn.addEventListener('click', async () => {
+            const text = textInput.value.trim();
+            const grade = document.getElementById('grade-level-select').value;
+
+            if (!text) {
+                alert('請輸入或辨識文言文內容！');
+                return;
+            }
+
+            generateBtn.disabled = true;
+            loadingSpinner.classList.remove('hidden');
+            generateBtnText.textContent = "生成教材中...";
+            resultContainer.classList.add('hidden');
+            imageGenSection.classList.add('hidden');
+            cardsContainer.innerHTML = ''; // Clear old results
+
+            const prompt = `
+                你是一位專業的國文老師。
+                目標對象：${grade}學生。
+                原文：${text}
+                
+                任務：
+                1. 請寫一段「為什麼要學這篇？」的引導動機，語氣活潑有趣，引發學生興趣 (motivation 欄位)。
+                2. 將原文拆解成有意義的短句或子句。
+                3. 為每一句提供準確的白話文翻譯。
+
+                請務必回傳純 JSON 格式：
+                {
+                    "motivation": "動機文字...",
+                    "sentences": [
+                        { "original": "原文句子1", "translation": "白話翻譯1" },
+                        { "original": "原文句子2", "translation": "白話翻譯2" }
+                    ]
+                }
+            `;
+
+            try {
+                const data = await retryOperation(() => callGeminiText(prompt));
+                
+                // Update UI
+                motivationText = data.motivation;
+                currentSentences = data.sentences;
+
+                motivationOutput.innerHTML = `<p>${motivationText}</p>`;
+                motivationContainer.classList.remove('hidden');
+                
+                currentSentences.forEach((sent, index) => {
+                    const card = document.createElement('div');
+                    card.className = "bg-gray-50 border border-gray-200 rounded-xl p-4 flex flex-col md:flex-row gap-4 items-start";
+                    card.id = `card-${index}`;
+                    
+                    card.innerHTML = `
+                        <div class="flex-1 space-y-2">
+                            <p class="text-xl font-serif font-bold text-gray-900">${sent.original}</p>
+                            <p class="text-md text-gray-600 bg-white p-2 rounded border border-gray-100">${sent.translation}</p>
+                        </div>
+                        <div class="w-full md:w-1/3 min-h-[150px] bg-gray-100 rounded-lg flex items-center justify-center text-gray-400 text-sm border-2 border-dashed border-gray-200 img-container">
+                            <span>待生成圖片...</span>
+                        </div>
+                    `;
+                    cardsContainer.appendChild(card);
+                });
+
+                resultContainer.classList.remove('hidden');
+                sentenceContainer.classList.remove('hidden');
+                imageGenSection.classList.remove('hidden');
+
+                // Scroll to result
+                resultContainer.scrollIntoView({ behavior: 'smooth' });
+
+            } catch (err) {
+                console.error(err);
+                alert('生成失敗，請檢查 API Key 或網絡連線。');
+            } finally {
+                generateBtn.disabled = false;
+                loadingSpinner.classList.add('hidden');
+                generateBtnText.textContent = "3. 生成逐句翻譯";
+            }
+        });
+
+        // --- Image Generation (Step 2) ---
+        generateImagesBtn.addEventListener('click', async () => {
+            if (!currentSentences || currentSentences.length === 0) return;
+
+            generateImagesBtn.disabled = true;
+            imagesLoadingSpinner.classList.remove('hidden');
+            const btnText = document.getElementById('generate-images-btn-text');
+            btnText.textContent = "圖片生成中 (請勿關閉視窗)...";
+
+            // Process sequentially to avoid rate limits, or parallel with strict limits.
+            // Using simple sequential loop for reliability.
+            for (let i = 0; i < currentSentences.length; i++) {
+                const sent = currentSentences[i];
+                const card = document.getElementById(`card-${i}`);
+                const imgContainer = card.querySelector('.img-container');
+
+                // Skip if already has image
+                if (imgContainer.querySelector('img')) continue;
+
+                imgContainer.innerHTML = `<div class="loader border-sky-500 border-t-transparent"></div>`;
+
+                const imagePrompt = `Watercolor style illustration, traditional Chinese ink wash painting vibe, educational, depicting: ${sent.translation}. Soft colors, clear subject.`;
+
+                try {
+                    // Adding a small delay to be gentle on rate limits
+                    if (i > 0) await new Promise(r => setTimeout(r, 1500)); 
+                    
+                    const imgSrc = await retryOperation(() => callImagen(imagePrompt));
+                    
+                    if (imgSrc) {
+                        sent.imageUrl = imgSrc; // Save for export
+                        imgContainer.innerHTML = `<img src="${imgSrc}" class="rounded-lg object-cover w-full h-auto shadow-sm" alt="Illustration">`;
+                        imgContainer.classList.remove('border-dashed', 'bg-gray-100', 'text-gray-400');
+                    } else {
+                         imgContainer.innerHTML = `<span>生成失敗</span>`;
+                    }
+                } catch (e) {
+                    console.error(`Image gen failed for index ${i}`, e);
+                    imgContainer.innerHTML = `<span class="text-red-400 text-xs">生成錯誤</span>`;
+                }
+            }
+
+            generateImagesBtn.disabled = false;
+            imagesLoadingSpinner.classList.add('hidden');
+            btnText.textContent = "4. 生成逐句圖片 (完成)";
+        });
+
+        // --- Export to Word ---
+        exportBtn.addEventListener('click', () => {
+            const title = "文言文學習單";
+            
+            // Construct HTML for Word
+            let contentHtml = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        body { font-family: "Microsoft JhengHei", sans-serif; }
+                        .title { font-size: 24pt; font-weight: bold; color: #0369a1; text-align: center; margin-bottom: 20px; }
+                        .section-title { font-size: 16pt; font-weight: bold; color: #333; margin-top: 20px; border-bottom: 1px solid #ccc; }
+                        .motivation { background-color: #f0f9ff; padding: 15px; border-radius: 5px; font-size: 12pt; color: #333; margin-bottom: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                        td { border: 1px solid #ddd; padding: 10px; vertical-align: top; }
+                        .original { font-size: 14pt; font-weight: bold; color: #000; }
+                        .trans { font-size: 12pt; color: #555; margin-top: 5px; }
+                        img { max-width: 200px; height: auto; border-radius: 5px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="title">${title}</div>
+                    
+                    <div class="section-title">為什麼要學這個？</div>
+                    <div class="motivation">
+                        ${motivationText}
+                    </div>
+
+                    <div class="section-title">逐句解析</div>
+                    <table>
+                        <tr>
+                            <th style="width: 60%; text-align:left; padding:10px; background:#f8fafc;">課文與翻譯</th>
+                            <th style="width: 40%; text-align:left; padding:10px; background:#f8fafc;">圖解</th>
+                        </tr>
+            `;
+
+            currentSentences.forEach(sent => {
+                const imgTag = sent.imageUrl 
+                    ? `<img src="${sent.imageUrl}" width="200" />` 
+                    : `<p style="color:#999; font-size:10pt;">(無圖片)</p>`;
+                
+                contentHtml += `
+                    <tr>
+                        <td>
+                            <div class="original">${sent.original}</div>
+                            <div class="trans">${sent.translation}</div>
+                        </td>
+                        <td style="text-align: center;">
+                            ${imgTag}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            contentHtml += `
+                    </table>
+                </body>
+                </html>
+            `;
+
+            // Generate Blob
+            const converted = htmlDocx.asBlob(contentHtml);
+            saveAs(converted, `文言文學習單_${new Date().toISOString().slice(0,10)}.docx`);
+        });
+
+    </script>
+</body>
+</html>
